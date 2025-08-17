@@ -10,7 +10,7 @@ interface UserDocument extends Document {
 const userSchema = new Schema<UserDocument>(
   {
     username: { type: String, required: true, unique: true },
-    password: { type: String }, 
+    password: { type: String },
   },
   {
     timestamps: true,

@@ -4,34 +4,6 @@ import { Chat } from "../db/Chat";
 import { Session } from "../db/Session";
 import { extractUserIdFromToken } from "../utils/jwtDecode";
 
-export const createChat = async (
-  req: Request,
-  res: Response
-): Promise<Response> => {
-  const userId = extractUserIdFromToken(req);
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-  const { title } = req.body;
-  if (!title) {
-    return res.status(400).json({ error: "Title is required" });
-  }
-
-  try {
-    const newSession = await Session.create({
-      user_id: userId,
-      title: "New Chat"
-    });
-
-    return res.status(201).json({
-      message: "Chat created successfully",
-      sessionId: newSession._id,
-    });
-  } catch (error) {
-    console.error("Error creating chat:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
-  }
-}
-
 export const generateChatFollowUp = async (
   req: Request,
   res: Response
@@ -174,8 +146,8 @@ export const createNewChatResponse = async (
   res: Response
 ): Promise<Response> => {
   try {
-    // const userId = extractUserIdFromToken(req);
-    // if (!userId) return res.status(401).json({ error: "Unauthorized" });
+    const userId = extractUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
     const { prompt, sessionId } = req.body;
 
     const sys_prompt = `
@@ -275,22 +247,24 @@ json
     // });
 
     // Save user message
-    // await Chat.create({
-    //   session_id: newSession._id,
-    //   sender: "user",
-    //   message: prompt,
-    // });
+    await Chat.create({
+      session_id: sessionId,
+      sender: "user",
+      message: prompt,
+    });
 
     // Save AI response
-    // await Chat.create({
-    //   session_id: newSession._id,
-    //   sender: "ai",
-    //   message: finalResult,
-    // });
+    await Chat.create({
+      session_id: sessionId,
+      sender: "ai",
+      message: finalResult,
+    });
 
-    return res
-      .status(201)
-      .json({ message: "Chat created successfully", response: parsed, sessionId: session._id });
+    return res.status(201).json({
+      message: "Chat created successfully",
+      response: parsed,
+      sessionId: session._id,
+    });
   } catch (error) {
     console.error("Error creating chat:", error);
     return res.status(500).json({ error: "Internal Server Error" });
