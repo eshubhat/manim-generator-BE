@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Chat } from "../db/Chat";
 import { Session } from "../db/Session";
 import { extractUserIdFromToken } from "../utils/jwtDecode";
+import { videoQueue } from "../redis/videoQueue";
 
 export const generateChatFollowUp = async (
   req: Request,
@@ -234,6 +235,11 @@ json
     if (!session) {
       return res.status(404).json({ error: "Session not found" });
     }
+    const job = await videoQueue.add("render-manim", {
+      sessionId,
+      userId,
+      manimCode: parsed.manim_code,
+    });
     parsed.chatname = parsed.chatname.replace(/ /g, "_").toLowerCase();
     parsed.description = parsed.description.replace(/"/g, '\\"');
     parsed.manim_code = parsed.manim_code.replace(/"/g, '\\"');
@@ -263,6 +269,7 @@ json
     return res.status(201).json({
       message: "Chat created successfully",
       response: parsed,
+      job: job.id,
       sessionId: session._id,
     });
   } catch (error) {
